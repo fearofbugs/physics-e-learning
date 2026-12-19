@@ -98,7 +98,7 @@ export type TopicReview = {
   exercises: Exercise[]
 }
 
-export type UserRole = 'student' | 'mentor'
+export type UserRole = 'user' | 'admin'
 
 export type Profile = {
   id: string

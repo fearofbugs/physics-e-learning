@@ -1,0 +1,3 @@
+-- Historical migration marker: account-specific profiles and links were
+-- provisioned in the hosted project. Create accounts through the documented
+-- administrative setup for each new environment.

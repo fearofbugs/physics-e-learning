@@ -156,7 +156,7 @@ function EssayCard({
     try {
       await upsertEssaySubmission(userId, next)
       setSubmission(next)
-      setStatusMsg(userId ? 'Đã lưu bài viết. Anh trai có thể xem và nhận xét sau.' : 'Đã lưu trên máy này. Đăng nhập để bài mới được đồng bộ.')
+      setStatusMsg(userId ? 'Đã lưu bài viết. Người quản lí có thể xem và nhận xét sau.' : 'Đã lưu trên máy này. Đăng nhập để bài mới được đồng bộ.')
     } catch { setStatusMsg('Bài đã lưu trên máy nhưng chưa đồng bộ. Hãy thử lưu lại.') }
   }
 
@@ -202,7 +202,7 @@ function EssayCard({
         className="essay"
         value={text}
         onChange={e => setText(e.target.value)}
-        placeholder="Em hãy trình bày câu trả lời đầy đủ bằng lời giải thích của mình..."
+        placeholder="Hãy trình bày câu trả lời đầy đủ bằng lời giải thích của bạn..."
         aria-label={`Bài tự luận câu ${index + 1}`}
       />
       <div className="essay-actions">

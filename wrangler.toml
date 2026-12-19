@@ -1,0 +1,26 @@
+name = "khoa-hoc-tu-nhien-9"
+main = "workers/site/index.ts"
+compatibility_date = "2026-12-19"
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+not_found_handling = "single-page-application"
+
+[ai]
+binding = "AI"
+
+[vars]
+SUPABASE_URL = "https://jmnalnbwobnnabnrdmuw.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_EVVSYhX6BiXIReG6UoqMSg_spgAnMYP"
+
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "84529"
+simple = { limit = 6, period = 60 }
+
+[[routes]]
+pattern = "guix.tech"
+custom_domain = true

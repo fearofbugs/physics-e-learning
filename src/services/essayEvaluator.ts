@@ -24,7 +24,7 @@ export async function evaluateEssayWithWorker(input: EvaluateEssayInput): Promis
     return {
       ok: false,
       reason: 'not-configured',
-      message: 'Chưa cấu hình Cloudflare Worker LLM (VITE_CF_WORKER_EVAL_URL). Bài làm đã được lưu an toàn để anh trai xem lại.',
+      message: 'Chưa cấu hình Cloudflare Worker LLM (VITE_CF_WORKER_EVAL_URL). Bài làm đã được lưu để người quản lí xem lại.',
     }
   }
 
@@ -47,7 +47,7 @@ export async function evaluateEssayWithWorker(input: EvaluateEssayInput): Promis
       return {
         ok: false,
         reason: 'network-error',
-        message: `Máy chủ đánh giá tự động phản hồi lỗi (${res.status}). Bài làm của em vẫn đã được lưu.`,
+        message: `Máy chủ đánh giá tự động phản hồi lỗi (${res.status}). Bài làm của bạn vẫn đã được lưu.`,
       }
     }
 

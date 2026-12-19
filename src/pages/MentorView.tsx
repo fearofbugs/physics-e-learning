@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { lessons } from '../data/curriculum'
+import { ChatMarkdown } from '../components/ChatMarkdown'
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient'
 import type { Assignment, EssaySubmission, Profile } from '../types'
 
 type Attempt = { id: string; user_id: string; lesson_id: number; exercise_id: string; answer_raw: string; is_correct: boolean; created_at: string }
+type ChatEntry = { id: string; question: string; answer: string | null; created_at: string }
 type ProgressRow = { user_id: string; lesson_id: number; completed: boolean }
 
 export function MentorView({ onExit }: { onExit: () => void }) {
@@ -18,6 +20,10 @@ export function MentorView({ onExit }: { onExit: () => void }) {
   const [progressRows, setProgressRows] = useState<ProgressRow[]>([])
   const [essays, setEssays] = useState<EssaySubmission[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
+  const [chatEntries, setChatEntries] = useState<ChatEntry[]>([])
+  const [chatOffset, setChatOffset] = useState(0)
+  const [hasMoreChat, setHasMoreChat] = useState(false)
+  const [chatError, setChatError] = useState('')
   const [dataError, setDataError] = useState('')
   const [assignments, setAssignments] = useState<Assignment[]>([])
 
@@ -29,12 +35,12 @@ export function MentorView({ onExit }: { onExit: () => void }) {
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({})
 
   const loadMentorData = async (currentProfile: Profile) => {
-    if (!supabase || currentProfile.role !== 'mentor') return
+    if (!supabase || currentProfile.role !== 'admin') return
     setDataError('')
     const { data: recent, error: attemptsError } = await supabase.from('exercise_attempts').select('id, user_id, lesson_id, exercise_id, answer_raw, is_correct, created_at').order('created_at', { ascending: false }).limit(100)
     if (attemptsError) setDataError('Không tải được lượt làm bài.')
     setAttempts((recent as Attempt[]) || [])
-    const { data: st, error: studentsError } = await supabase.from('profiles').select('id, email, display_name, role').eq('role', 'student')
+    const { data: st, error: studentsError } = await supabase.from('profiles').select('id, email, display_name, role').eq('role', 'user')
     if (studentsError) setDataError('Không tải được danh sách học sinh.')
     const studentList = (st as Profile[]) || []
     setStudents(studentList)
@@ -67,13 +73,29 @@ export function MentorView({ onExit }: { onExit: () => void }) {
         if (prof) {
           const p = prof as Profile
           setProfile(p)
-          if (p.role === 'mentor') await loadMentorData(p)
+          if (p.role === 'admin') await loadMentorData(p)
         }
       }
       setLoading(false)
     }
     void init()
   }, [])
+
+  const loadChat = async (studentId: string, offset: number) => {
+    if (!supabase || !studentId) return
+    const { data, error } = await supabase.from('chat_history').select('id, question, answer, created_at')
+      .eq('user_id', studentId).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 19)
+    if (error) { setChatError('Không tải được lịch sử trò chuyện.'); return }
+    const entries = (data as ChatEntry[]) || []
+    setChatEntries(previous => offset === 0 ? entries : [...previous, ...entries])
+    setChatOffset(offset + entries.length)
+    setHasMoreChat(entries.length === 20)
+    setChatError('')
+  }
+
+  useEffect(() => {
+    if (selectedStudentId) void Promise.resolve().then(() => loadChat(selectedStudentId, 0))
+  }, [selectedStudentId])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -95,7 +117,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
     }
     const p = prof as Profile
     setProfile(p)
-    if (p.role === 'mentor') await loadMentorData(p)
+    if (p.role === 'admin') await loadMentorData(p)
   }
 
   const handleLogout = async () => {
@@ -139,11 +161,11 @@ export function MentorView({ onExit }: { onExit: () => void }) {
     return (
       <div className="mentor-shell">
         <div className="mentor-card">
-          <span className="eyebrow">CHẾ ĐỘ NGƯỜI ANH (BẢO MẬT)</span>
+          <span className="eyebrow">KHU VỰC QUẢN LÍ</span>
           <h1>Chưa cấu hình Supabase</h1>
           <p>
-            Để bảo vệ chế độ Người anh (tránh em trai tự chuyển vai trò trên giao diện), chế độ này chỉ hoạt động khi đã kết nối
-            Supabase Auth và chạy migration <code>supabase/migrations/001_init.sql</code> với tài khoản có <code>role = &apos;mentor&apos;</code>.
+            Khu vực quản lí chỉ hoạt động khi đã kết nối
+            Supabase Auth và chạy migration <code>supabase/migrations/001_init.sql</code> với tài khoản có <code>role = &apos;admin&apos;</code>.
           </p>
           <button type="button" className="secondary" onClick={onExit}>← Quay về trang học</button>
         </div>
@@ -155,7 +177,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
     return (
       <div className="mentor-shell">
         <form className="mentor-card" onSubmit={handleLogin}>
-          <span className="eyebrow">KHU VỰC NGƯỜI ANH</span>
+          <span className="eyebrow">KHU VỰC QUẢN LÍ</span>
           <h1>Đăng nhập quản lí học tập</h1>
           <p>Chỉ tài khoản có vai trò <code>mentor</code> trong Supabase mới xem và giao bài được.</p>
           <label className="field">
@@ -176,15 +198,15 @@ export function MentorView({ onExit }: { onExit: () => void }) {
     )
   }
 
-  if (profile.role !== 'mentor') {
+  if (profile.role !== 'admin') {
     return (
       <div className="mentor-shell">
         <div className="mentor-card">
           <span className="eyebrow">TRUY CẬP BỊ TỪ CHỐI</span>
-          <h1>Đây là khu vực của Người anh</h1>
+          <h1>Đây là khu vực quản lí</h1>
           <p>Tài khoản <strong>{profile.email}</strong> đang ở vai trò học sinh nên không thể truy cập bảng điều khiển này.</p>
           <div className="essay-actions">
-            <button type="button" className="primary" onClick={onExit}>Về trang học của em</button>
+            <button type="button" className="primary" onClick={onExit}>Về trang học</button>
             <button type="button" className="secondary" onClick={() => void handleLogout()}>Đăng xuất</button>
           </div>
         </div>
@@ -201,8 +223,8 @@ export function MentorView({ onExit }: { onExit: () => void }) {
     <div className="mentor-shell wide">
       <header className="mentor-header">
         <div>
-          <span className="eyebrow">CHẾ ĐỘ NGƯỜI ANH</span>
-          <h1>Theo dõi & Giao bài cho em</h1>
+          <span className="eyebrow">KHU VỰC QUẢN LÍ</span>
+          <h1>Theo dõi tiến độ và giao bài</h1>
         </div>
         <div className="essay-actions">
           <button type="button" className="secondary" onClick={onExit}>Xem trang học</button>
@@ -226,7 +248,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
                   ))}
                 </select>
               </label>
-              <p>Đã hoàn thành: <strong>{studentProgress.length}/{lessons.length} bài (em tự đánh dấu)</strong></p>
+              <p>Đã hoàn thành: <strong>{studentProgress.length}/{lessons.length} bài (tự đánh dấu)</strong></p>
             </>
           )}
 
@@ -246,7 +268,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
               <input type="text" required placeholder="VD: Làm hết tự luận bài Khúc xạ" value={assignTitle} onChange={e => setAssignTitle(e.target.value)} />
             </label>
             <label className="field">
-              Ghi chú của anh
+              Ghi chú
               <input type="text" placeholder="Chú ý đổi đơn vị trước khi tính..." value={assignNote} onChange={e => setAssignNote(e.target.value)} />
             </label>
             <label className="field">
@@ -258,7 +280,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
         </section>
 
         <section className="mentor-card">
-          <h2>Bài tự luận em đã nộp ({studentEssays.length})</h2>
+          <h2>Bài tự luận đã nộp ({studentEssays.length})</h2>
           {studentEssays.length === 0 ? (
             <p className="muted">Chưa có bài tự luận nào được nộp lên hệ thống.</p>
           ) : (
@@ -276,7 +298,7 @@ export function MentorView({ onExit }: { onExit: () => void }) {
                     <div className="numeric-row">
                       <input
                         type="text"
-                        placeholder="Nhận xét của anh..."
+                        placeholder="Nhập nhận xét..."
                         value={feedbackDrafts[key] ?? es.mentor_feedback ?? ''}
                         onChange={e => setFeedbackDrafts(prev => ({ ...prev, [key]: e.target.value }))}
                       />
@@ -289,6 +311,16 @@ export function MentorView({ onExit }: { onExit: () => void }) {
               })}
             </div>
           )}
+
+          <h3>Lịch sử trò chuyện AI</h3>
+          <p>Câu hỏi và phản hồi được lưu khi sử dụng trợ lí.</p>
+          {chatError && <p className="feedback warn" role="alert">{chatError}</p>}
+          {chatEntries.length === 0 && !chatError ? <p>Chưa có câu hỏi được lưu.</p> : chatEntries.map(entry => <div key={entry.id} className="mentor-essay-item">
+            <small>{new Date(entry.created_at).toLocaleString('vi-VN')}</small>
+            <p><strong>Câu hỏi:</strong> {entry.question}</p>
+            <strong>AI:</strong> {entry.answer ? <ChatMarkdown text={entry.answer} /> : <p>Chưa có phản hồi được lưu.</p>}
+          </div>)}
+          {hasMoreChat && <button type="button" className="secondary" onClick={() => void loadChat(selectedStudentId, chatOffset)}>Xem thêm</button>}
 
           <h3>Bài đã giao ({studentAssignments.length})</h3>
           {studentAssignments.map(a => (

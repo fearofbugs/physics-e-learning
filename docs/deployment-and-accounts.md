@@ -11,8 +11,8 @@
 ```sql
 insert into public.profiles (id, email, display_name, role)
 values
-  ('MENTOR-UUID', 'mentor@example.com', 'Anh', 'mentor'),
-  ('STUDENT-UUID', 'student@example.com', 'Em', 'student');
+  ('MENTOR-UUID', 'mentor@example.com', 'Admin', 'admin'),
+  ('STUDENT-UUID', 'student@example.com', 'User', 'user');
 
 insert into public.mentor_students (mentor_id, student_id)
 values ('MENTOR-UUID', 'STUDENT-UUID');
@@ -43,3 +43,11 @@ Chọn dịch vụ static hosting hỗ trợ Vite, cấu hình lệnh cài `pnpm
 - Không có hàng đợi tự đồng bộ khi ngoại tuyến; sau lỗi cần thử lưu lại. Các lượt làm bài khách không được lưu lên cloud.
 - Không có đánh giá AI hoạt động nếu Worker chưa được cấu hình. Cần xem lại bảo mật Worker trước khi bật.
 - Tạo bản sao lưu dữ liệu theo khả năng của gói Supabase đã chọn và định kỳ thử khôi phục; không xem bộ nhớ trình duyệt là bản sao lưu.
+
+## Cloudflare Workers and AI
+
+The root `wrangler.toml` deploys the Vite `dist` directory and `workers/site/index.ts` together. Run `pnpm build` before a Wrangler deployment so Vite includes its public Supabase settings. Authenticate Wrangler with `pnpm exec wrangler login` in your own terminal. Preview with `pnpm exec wrangler deploy --dry-run`; deploying changes the hosted site and should only be done after review.
+
+The chat endpoint verifies the Supabase session through Auth and checks that the account has an application profile before using Workers AI. It has bounded prompts and a Cloudflare rate limit (six requests per minute per account per Cloudflare location); this is approximate and not a global spending cap. Accepted questions and AI responses are stored in Supabase for the signed-in account and can be viewed by its linked admin. The chatbot notifies the learner. A question is saved before AI inference; an absent answer means no answer was saved. Rejected, invalid, offline or rate-limited requests are not recorded. Answers are written using the signed-in account, so history is not tamper-proof. Questions and recent conversation context are sent to Cloudflare Workers AI. AI answers can be wrong. The local Vite server does not implement `/api/chat`; use an authenticated Cloudflare Worker preview to test the complete flow.
+
+Set the public Vite variables at build time; the Worker variables in `wrangler.toml` are also public values. Do not put a Supabase database password, secret key, or `service_role` key in the frontend or in Wrangler vars. Add the final deployed URL to Supabase Auth's allowed redirect URLs before testing password reset. The older essay-evaluator Worker is not part of this deployment and must not be deployed without authentication and abuse controls.

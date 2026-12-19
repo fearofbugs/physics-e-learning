@@ -155,11 +155,13 @@ function App() {
             ◉　Tiến độ & Bài được giao
           </button>
 
+          {profile?.role === 'admin' && <a className="nav" href="#/mentor">◉　Quản lí học tập</a>}
+
           {isSupabaseConfigured && (
             <div className="auth-box">
               {profile ? (
                 <>
-                  <small>Đã đăng nhập: <strong>{profile.display_name || profile.email}</strong></small>
+                  <small>Đã đăng nhập: <strong>{profile.email}</strong></small>
                   <button type="button" className="link-btn" onClick={() => void handleLogout()}>Đăng xuất</button>
                 </>
               ) : (
@@ -183,7 +185,7 @@ function App() {
           {authError && <p className="feedback warn" role="alert">{authError}</p>}
           <p className="side-note">
             Chân trời sáng tạo<br />
-            {profile ? 'Đang đồng bộ đám mây' : 'Lưu trên máy này · đăng nhập để anh theo dõi'}
+            {profile ? 'Đang đồng bộ đám mây' : 'Lưu trên máy này · đăng nhập để đồng bộ tiến độ'}
           </p>
         </aside>
       )}
@@ -485,12 +487,12 @@ function App() {
                 )
               })}
 
-              <h2>Phiếu bài anh trai giao</h2>
+              <h2>Bài tập được giao</h2>
               {assignments.length === 0 ? (
                 <p className="muted-note">
                   {profile
-                    ? 'Hiện chưa có bài giao mới từ anh trai.'
-                    : 'Đăng nhập tài khoản học sinh (khi đã kết nối Supabase) để nhận bài giao từ anh trai trên nhiều máy.'}
+                    ? 'Hiện chưa có bài tập được giao.'
+                    : 'Đăng nhập để nhận bài tập được giao trên nhiều thiết bị.'}
                 </p>
               ) : (
                 assignments.map(a => {

@@ -230,7 +230,7 @@ export const topic5Lessons: Lesson[] = [
         id: 'b15-e1',
         kind: 'essay',
         difficulty: 'van-dung',
-        prompt: 'Nếu gia đình em dự định lắp hệ thống điện mặt trời trên mái nhà, em hãy nêu 2 lợi ích và 2 điểm cần lưu ý (hạn chế) để bố mẹ cân nhắc.',
+        prompt: 'Nếu gia đình bạn dự định lắp hệ thống điện mặt trời trên mái nhà, hãy nêu 2 lợi ích và 2 điểm cần lưu ý (hạn chế) để gia đình cân nhắc.',
         rubric: 'Nêu được: (1) 2 lợi ích: giảm tiền điện hàng tháng, sử dụng nguồn năng lượng sạch bảo vệ môi trường (hoặc mái nhà mát hơn); (2) 2 lưu ý/hạn chế: chi phí đầu tư ban đầu cao, ban đêm hoặc ngày mưa ít điện nên vẫn cần lưới điện hoặc pin lưu trữ, cần vệ sinh bề mặt tấm pin định kì.',
         sampleSolution: '**Lợi ích:** (1) Tiết kiệm tiền điện sinh hoạt ban ngày và giảm hóa đơn hàng tháng; (2) Dùng năng lượng sạch, không phát thải khí nhà kính và giúp mái nhà đỡ nóng. **Điểm cần lưu ý:** (1) Chi phí lắp đặt ban đầu tương đối cao; (2) Ban đêm hoặc trời nhiều mây không phát đủ điện nên vẫn phải kết nối điện lưới hoặc đầu tư thêm bộ pin lưu trữ, đồng thời cần lau rửa bụi trên tấm pin định kì.',
       },
